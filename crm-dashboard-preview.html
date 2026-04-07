@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ascend CRM Dashboard — Preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-font-smoothing:antialiased}
+body{font-family:'DM Sans',sans-serif;background:#f8f9fc;color:#1e2030;min-height:100vh;display:flex}
+
+/* Layout */
+.sidebar{width:232px;min-height:100vh;background:#fff;border-right:1px solid #e4e7f0;display:flex;flex-direction:column;padding:24px 16px;position:fixed;top:0;left:0;bottom:0;z-index:10}
+.main{margin-left:232px;flex:1;min-height:100vh;padding:36px 40px;max-width:1200px}
+
+/* Sidebar */
+.logo{display:flex;align-items:center;gap:10px;padding:0 8px;margin-bottom:32px}
+.logo-mark{width:28px;height:28px;background:#4244e8;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:600}
+.logo-text{font-size:13px;font-weight:600;letter-spacing:-0.3px}
+.nav{display:flex;flex-direction:column;gap:2px;flex:1}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;font-size:13px;font-weight:500;color:rgba(30,32,48,.55);cursor:pointer;transition:all .15s}
+.nav-item:hover{background:#f0f2f8;color:#1e2030}
+.nav-item.active{background:#eef0ff;color:#3735ce}
+.nav-icon{width:16px;height:16px;opacity:.7}
+.nav-item.active .nav-icon{opacity:1}
+.sync-btn{width:100%;padding:8px;border-radius:12px;background:#f0f2f8;border:none;font-family:inherit;font-size:12px;font-weight:500;color:rgba(30,32,48,.6);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:all .15s;margin-bottom:16px}
+.sync-btn:hover{background:#e4e7f0;color:#1e2030}
+.sync-dot{width:6px;height:6px;border-radius:50%;background:#10b981}
+.user-row{display:flex;align-items:center;gap:10px;padding:16px 8px 0;border-top:1px solid #e4e7f0}
+.avatar{width:28px;height:28px;border-radius:50%;background:#eef0ff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:#3735ce;flex-shrink:0}
+.user-info{flex:1;min-width:0}
+.user-name{font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user-email{font-size:11px;color:rgba(30,32,48,.35);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Page header */
+.page-header{margin-bottom:32px}
+.page-title{font-size:20px;font-weight:600;letter-spacing:-0.4px}
+.page-sub{font-size:12px;color:rgba(30,32,48,.4);margin-top:4px}
+
+/* Tabs */
+.tabs{display:flex;gap:4px;margin-bottom:28px}
+.tab{padding:7px 16px;border-radius:10px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid #e4e7f0;background:#fff;color:rgba(30,32,48,.5);transition:all .15s}
+.tab:hover{border-color:#c3d1ff;color:#1e2030}
+.tab.active{background:#4244e8;border-color:#4244e8;color:#fff}
+
+/* Stat cards */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+.stat-card{background:#fff;border:1px solid #e4e7f0;border-radius:20px;padding:20px;opacity:0;animation:fadeUp .3s ease forwards}
+.stat-label{font-size:11px;font-weight:500;color:rgba(30,32,48,.45);text-transform:uppercase;letter-spacing:.06em;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between}
+.stat-icon{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center}
+.stat-value{font-size:32px;font-weight:600;letter-spacing:-1px;line-height:1}
+.stat-sub{font-size:11px;color:rgba(30,32,48,.35);margin-top:6px}
+.ic-brand{background:#eef0ff;color:#4244e8}
+.ic-green{background:#ecfdf5;color:#059669}
+.ic-amber{background:#fffbeb;color:#d97706}
+.ic-purple{background:#f5f3ff;color:#7c3aed}
+
+/* Charts row */
+.charts-row{display:grid;grid-template-columns:1fr 320px;gap:16px;margin-bottom:24px}
+.card{background:#fff;border:1px solid #e4e7f0;border-radius:20px;padding:24px;opacity:0;animation:fadeUp .3s ease forwards}
+.card-title{font-size:13px;font-weight:600;letter-spacing:-0.2px}
+.card-sub{font-size:11px;color:rgba(30,32,48,.4);margin-top:3px;margin-bottom:20px}
+.chart-wrap{position:relative;height:220px}
+
+/* Status bars */
+.status-item{margin-bottom:14px}
+.status-row{display:flex;justify-content:space-between;margin-bottom:5px}
+.status-name{font-size:12px;color:rgba(30,32,48,.6)}
+.status-count{font-size:12px;font-weight:500}
+.bar-track{height:5px;background:#f0f2f8;border-radius:99px;overflow:hidden}
+.bar-fill{height:100%;background:#4244e8;border-radius:99px;transition:width .6s cubic-bezier(.4,0,.2,1)}
+
+/* Table section */
+.table-card{background:#fff;border:1px solid #e4e7f0;border-radius:20px;overflow:hidden;opacity:0;animation:fadeUp .4s ease forwards}
+.table-header{display:flex;align-items:center;justify-content:space-between;padding:20px 24px 16px}
+.search-wrap{position:relative}
+.search-input{padding:8px 12px 8px 34px;border-radius:10px;border:1px solid #e4e7f0;background:#f8f9fc;font-family:inherit;font-size:12px;color:#1e2030;outline:none;width:200px;transition:all .15s}
+.search-input:focus{border-color:#9eb1fd;background:#fff;box-shadow:0 0 0 3px rgba(90,99,244,.08)}
+.search-icon{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:rgba(30,32,48,.3)}
+table{width:100%;border-collapse:collapse}
+thead tr{border-bottom:1px solid #f0f2f8}
+th{text-align:left;font-size:11px;font-weight:500;color:rgba(30,32,48,.4);padding:10px 20px;text-transform:uppercase;letter-spacing:.04em}
+tbody tr{border-bottom:1px solid #f8f9fc;transition:background .12s}
+tbody tr:last-child{border:none}
+tbody tr:hover{background:#fafbff}
+td{padding:12px 20px;font-size:13px}
+.lead-name{font-weight:500}
+.badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:500}
+.b-open{background:#ecfdf5;color:#059669}
+.b-won{background:#eef0ff;color:#3735ce}
+.b-lost{background:#fef2f2;color:#dc2626}
+.b-qual{background:#fffbeb;color:#d97706}
+.b-call{background:#eef0ff;color:#4244e8}
+.b-email{background:#ecfdf5;color:#059669}
+.b-task{background:#fffbeb;color:#d97706}
+.b-note{background:#f5f3ff;color:#7c3aed}
+.b-sms{background:#fdf2f8;color:#be185d}
+td.muted{color:rgba(30,32,48,.45);font-size:12px}
+td.tiny{color:rgba(30,32,48,.3);font-size:11px;font-family:'JetBrains Mono',monospace}
+.ext-link{font-size:11px;color:#4244e8;text-decoration:none;display:flex;align-items:center;gap:3px}
+.ext-link:hover{color:#3735ce}
+.pagination{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;border-top:1px solid #f0f2f8}
+.page-info{font-size:12px;color:rgba(30,32,48,.4)}
+.page-btns{display:flex;gap:6px}
+.page-btn{width:30px;height:30px;border-radius:8px;border:1px solid #e4e7f0;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.page-btn:hover:not(:disabled){background:#f0f2f8}
+.page-btn:disabled{opacity:.35;cursor:not-allowed}
+
+/* Activities feed */
+.feed{display:flex;flex-direction:column}
+.feed-item{display:flex;align-items:flex-start;gap:14px;padding:14px 24px;border-bottom:1px solid #f8f9fc;transition:background .12s}
+.feed-item:last-child{border:none}
+.feed-item:hover{background:#fafbff}
+.feed-icon{width:34px;height:34px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:14px}
+.feed-body{flex:1;min-width:0}
+.feed-title{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.feed-meta{font-size:11px;color:rgba(30,32,48,.4);margin-top:3px}
+.feed-badge{flex-shrink:0;margin-top:2px}
+
+/* Login screen */
+.login-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;width:100%;background:#f8f9fc}
+.login-card{background:#fff;border:1px solid #e4e7f0;border-radius:24px;padding:40px;width:100%;max-width:360px}
+.login-logo{display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:28px}
+.login-title{font-size:18px;font-weight:600;letter-spacing:-0.4px;margin-bottom:6px}
+.login-sub{font-size:13px;color:rgba(30,32,48,.4);margin-bottom:24px}
+.field{margin-bottom:16px}
+.field label{display:block;font-size:11px;font-weight:500;color:rgba(30,32,48,.5);margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em}
+.field input{width:100%;padding:10px 14px;border-radius:12px;border:1px solid #e4e7f0;background:#f8f9fc;font-family:inherit;font-size:13px;outline:none;transition:all .15s}
+.field input:focus{border-color:#9eb1fd;background:#fff;box-shadow:0 0 0 3px rgba(90,99,244,.08)}
+.btn-primary{width:100%;padding:11px;border-radius:12px;background:#4244e8;border:none;color:#fff;font-family:inherit;font-size:13px;font-weight:500;cursor:pointer;transition:all .15s;margin-top:4px}
+.btn-primary:hover{background:#3735ce}
+.login-switch{text-align:center;font-size:12px;color:rgba(30,32,48,.4);margin-top:20px}
+.login-switch a{color:#4244e8;cursor:pointer;font-weight:500}
+.preview-note{text-align:center;font-size:11px;color:rgba(30,32,48,.3);margin-top:14px;padding:8px 12px;background:#f8f9fc;border-radius:8px}
+
+/* Animations */
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.d1{animation-delay:.05s}.d2{animation-delay:.1s}.d3{animation-delay:.15s}.d4{animation-delay:.2s}
+.d5{animation-delay:.25s}.d6{animation-delay:.3s}.d7{animation-delay:.35s}
+
+/* Spinning */
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.spinning{animation:spin .8s linear infinite}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#e4e7f0;border-radius:99px}
+</style>
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div id="login-screen" class="login-screen">
+  <div>
+    <div class="login-card">
+      <div class="login-logo">
+        <div class="logo-mark">A</div>
+        <span class="logo-text">Ascend CRM</span>
+      </div>
+      <div class="login-title">Sign in</div>
+      <div class="login-sub">Access your dashboard</div>
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="email-input" value="macrine@ascendgrowthpartners.com" />
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="pw-input" value="••••••••" />
+      </div>
+      <button class="btn-primary" onclick="doLogin()">Sign in</button>
+      <div class="login-switch">Don't have an account? <a onclick="alert('Registration works the same way in the real app.')">Create one</a></div>
+      <div class="preview-note">🔍 Preview mode — no real credentials needed</div>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD APP -->
+<div id="app" style="display:none;width:100%">
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="logo">
+      <div class="logo-mark">A</div>
+      <span class="logo-text">Ascend CRM</span>
+    </div>
+    <nav class="nav">
+      <div class="nav-item active" onclick="showPage('dashboard',this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="6" height="6" rx="1.5"/><rect x="9" y="1" width="6" height="6" rx="1.5"/><rect x="1" y="9" width="6" height="6" rx="1.5"/><rect x="9" y="9" width="6" height="6" rx="1.5"/></svg>
+        Dashboard
+      </div>
+      <div class="nav-item" onclick="showPage('leads',this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6" cy="5" r="3"/><path d="M1 14c0-3 2-4 5-4s5 1 5 4"/><path d="M11 7l2 2 3-3" stroke-linecap="round"/></svg>
+        Leads
+      </div>
+      <div class="nav-item" onclick="showPage('activities',this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="1,8 4,4 7,10 10,6 13,8 15,5"/></svg>
+        Activities
+      </div>
+    </nav>
+    <button class="sync-btn" onclick="triggerSync()">
+      <svg id="sync-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 8A6 6 0 1 1 8 2"/><polyline points="14,2 14,6 10,6"/></svg>
+      <span id="sync-label">Sync Close CRM</span>
+    </button>
+    <div class="user-row">
+      <div class="avatar">MN</div>
+      <div class="user-info">
+        <div class="user-name">Macrine Nafula</div>
+        <div class="user-email">macrine@ascendgrowth…</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div class="main">
+
+    <!-- DASHBOARD PAGE -->
+    <div id="page-dashboard">
+      <div class="page-header">
+        <div class="page-title">Dashboard</div>
+        <div class="page-sub">Last synced today at 9:14 AM</div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card d1">
+          <div class="stat-label">Total Leads
+            <div class="stat-icon ic-brand">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="6" cy="5" r="3"/><path d="M1 14c0-3 2-4 5-4s5 1 5 4"/></svg>
+            </div>
+          </div>
+          <div class="stat-value">347</div>
+          <div class="stat-sub">All time</div>
+        </div>
+        <div class="stat-card d2">
+          <div class="stat-label">Open Leads
+            <div class="stat-icon ic-green">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 2" stroke-linecap="round"/></svg>
+            </div>
+          </div>
+          <div class="stat-value">89</div>
+          <div class="stat-sub">Currently active</div>
+        </div>
+        <div class="stat-card d3">
+          <div class="stat-label">Calls This Week
+            <div class="stat-icon ic-purple">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 2h3l1.5 3.5-2 1.2a8 8 0 0 0 3.8 3.8l1.2-2L14 10v3a1 1 0 0 1-1 1A11 11 0 0 1 2 3a1 1 0 0 1 1-1z"/></svg>
+            </div>
+          </div>
+          <div class="stat-value">42</div>
+          <div class="stat-sub">↑ 12% vs last week</div>
+        </div>
+        <div class="stat-card d4">
+          <div class="stat-label">Emails This Week
+            <div class="stat-icon ic-amber">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1" y="3" width="14" height="10" rx="1.5"/><path d="M1 4l7 5 7-5"/></svg>
+            </div>
+          </div>
+          <div class="stat-value">118</div>
+          <div class="stat-sub">↑ 8% vs last week</div>
+        </div>
+      </div>
+
+      <div class="charts-row">
+        <div class="card d5">
+          <div class="card-title">Activity trend</div>
+          <div class="card-sub">Last 14 days</div>
+          <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
+        </div>
+        <div class="card d6">
+          <div class="card-title">Lead status</div>
+          <div class="card-sub">Breakdown by status</div>
+          <div id="status-bars"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEADS PAGE -->
+    <div id="page-leads" style="display:none">
+      <div class="page-header">
+        <div class="page-title">Leads</div>
+        <div class="page-sub">347 total</div>
+      </div>
+      <div class="table-card d1">
+        <div class="table-header">
+          <div style="font-size:13px;font-weight:500">All leads</div>
+          <div class="search-wrap">
+            <svg class="search-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7" cy="7" r="5"/><path d="M11 11l3 3"/></svg>
+            <input class="search-input" placeholder="Search leads..." oninput="filterLeads(this.value)" />
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th><th>Status</th><th>Email</th><th>Assigned to</th><th>Last updated</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="leads-tbody"></tbody>
+        </table>
+        <div class="pagination">
+          <span class="page-info">Page 1 of 14</span>
+          <div class="page-btns">
+            <button class="page-btn" disabled>
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 4L6 8l4 4"/></svg>
+            </button>
+            <button class="page-btn" onclick="alert('Pagination works in the full app.')">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 4l4 4-4 4"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ACTIVITIES PAGE -->
+    <div id="page-activities" style="display:none">
+      <div class="page-header">
+        <div class="page-title">Activities</div>
+        <div class="page-sub">1,204 total</div>
+      </div>
+      <div class="tabs" id="activity-tabs">
+        <div class="tab active" onclick="filterActivities('all',this)">All</div>
+        <div class="tab" onclick="filterActivities('call',this)">Calls</div>
+        <div class="tab" onclick="filterActivities('email',this)">Emails</div>
+        <div class="tab" onclick="filterActivities('task',this)">Tasks</div>
+        <div class="tab" onclick="filterActivities('note',this)">Notes</div>
+      </div>
+      <div class="table-card d1">
+        <div class="feed" id="activities-feed"></div>
+        <div class="pagination">
+          <span class="page-info">Page 1 of 49</span>
+          <div class="page-btns">
+            <button class="page-btn" disabled>
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 4L6 8l4 4"/></svg>
+            </button>
+            <button class="page-btn" onclick="alert('Pagination works in the full app.')">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 4l4 4-4 4"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ── Mock data ──────────────────────────────────────────────
+const LEADS = [
+  {name:'Horizon SaaS Inc.',status:'open',email:'ops@horizonsaas.com',assigned:'Knya M.',updated:'2h ago',id:'lead_01'},
+  {name:'Vantage Insurance Co.',status:'qualified',email:'dan@vantageins.com',assigned:'Jonathan L.',updated:'4h ago',id:'lead_02'},
+  {name:'Clearpath Tech',status:'won',email:'ceo@clearpath.io',assigned:'Knya M.',updated:'Yesterday',id:'lead_03'},
+  {name:'BluePeak Capital',status:'open',email:'info@bluepeak.com',assigned:'Aida S.',updated:'Yesterday',id:'lead_04'},
+  {name:'Meridian Group',status:'lost',email:'contact@meridian.co',assigned:'Jonathan L.',updated:'2 days ago',id:'lead_05'},
+  {name:'Apex Solutions',status:'open',email:'hello@apexsol.com',assigned:'Knya M.',updated:'2 days ago',id:'lead_06'},
+  {name:'TrueNorth Inc.',status:'qualified',email:'bd@truenorth.io',assigned:'Aida S.',updated:'3 days ago',id:'lead_07'},
+  {name:'Summit Analytics',status:'won',email:'team@summitan.com',assigned:'Knya M.',updated:'4 days ago',id:'lead_08'},
+  {name:'Pioneer Ventures',status:'open',email:'hi@pioneervc.com',assigned:'Jonathan L.',updated:'5 days ago',id:'lead_09'},
+  {name:'Catalyst Insurance',status:'lost',email:'ops@catalyst.ins',assigned:'Aida S.',updated:'1 week ago',id:'lead_10'},
+];
+
+const STATUS_CLASSES = {open:'b-open',qualified:'b-qual',won:'b-won',lost:'b-lost'};
+
+const ACTIVITIES = [
+  {type:'call',title:'Discovery call — Horizon SaaS Inc.',meta:'Knya M. · 18m 34s · Outbound','5 min ago':true,ago:'5 min ago'},
+  {type:'email',title:'Follow-up sequence sent — BluePeak Capital',meta:'Jonathan L. · Sequence step 2',ago:'22 min ago'},
+  {type:'task',title:'Prep demo materials for Vantage Insurance',meta:'Aida S. · Due today',ago:'1h ago'},
+  {type:'call',title:'Qualification call — TrueNorth Inc.',meta:'Knya M. · 9m 11s · Inbound',ago:'2h ago'},
+  {type:'note',title:'Stakeholder map added — Clearpath Tech',meta:'Jonathan L.',ago:'3h ago'},
+  {type:'email',title:'Cold outreach batch — 24 contacts',meta:'Knya M. · 24 emails sent',ago:'4h ago'},
+  {type:'call',title:'Check-in call — Summit Analytics',meta:'Aida S. · 4m 50s · Outbound',ago:'5h ago'},
+  {type:'task',title:'Send proposal — Apex Solutions',meta:'Jonathan L. · Overdue',ago:'Yesterday'},
+  {type:'email',title:'Re-engagement sequence — Meridian Group',meta:'Knya M. · Sequence step 1',ago:'Yesterday'},
+  {type:'note',title:'Meeting notes — Pioneer Ventures call',meta:'Aida S.',ago:'2 days ago'},
+  {type:'call',title:'Intro call — Catalyst Insurance',meta:'Jonathan L. · 12m 03s · Outbound',ago:'2 days ago'},
+  {type:'task',title:'Update CRM status for 8 leads',meta:'Knya M.',ago:'3 days ago'},
+];
+
+const TYPE_META = {
+  call: {icon:'📞', cls:'b-call', bg:'#eef0ff', label:'Call'},
+  email:{icon:'✉️', cls:'b-email',bg:'#ecfdf5', label:'Email'},
+  task: {icon:'✓',  cls:'b-task', bg:'#fffbeb', label:'Task'},
+  note: {icon:'📝', cls:'b-note', bg:'#f5f3ff', label:'Note'},
+  sms:  {icon:'💬', cls:'b-sms',  bg:'#fdf2f8', label:'SMS'},
+};
+
+const STATUS_DATA = [
+  {name:'Open',count:89,pct:100},
+  {name:'Qualified',count:54,pct:61},
+  {name:'Won',count:41,pct:46},
+  {name:'Lost',count:38,pct:43},
+  {name:'Nurture',count:22,pct:25},
+  {name:'No contact',count:14,pct:16},
+];
+
+// ── Login ──────────────────────────────────────────────────
+function doLogin() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  setTimeout(initCharts, 100);
+  renderLeads(LEADS);
+  renderActivities(ACTIVITIES);
+  renderStatusBars();
+}
+
+// ── Navigation ─────────────────────────────────────────────
+function showPage(name, el) {
+  ['dashboard','leads','activities'].forEach(p => {
+    document.getElementById('page-'+p).style.display = p === name ? 'block' : 'none';
+  });
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ── Sync animation ─────────────────────────────────────────
+function triggerSync() {
+  const icon = document.getElementById('sync-icon');
+  const label = document.getElementById('sync-label');
+  icon.classList.add('spinning');
+  label.textContent = 'Syncing...';
+  setTimeout(() => {
+    icon.classList.remove('spinning');
+    label.textContent = 'Synced ✓';
+    setTimeout(() => { label.textContent = 'Sync Close CRM'; }, 2000);
+  }, 2200);
+}
+
+// ── Charts ─────────────────────────────────────────────────
+function initCharts() {
+  const labels = [];
+  const calls = [], emails = [], tasks = [];
+  for (let i = 13; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    labels.push(d.toLocaleDateString('en',{month:'short',day:'numeric'}));
+    calls.push(Math.floor(Math.random()*8+2));
+    emails.push(Math.floor(Math.random()*14+5));
+    tasks.push(Math.floor(Math.random()*5+1));
+  }
+  const ctx = document.getElementById('trendChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {label:'Calls', data:calls, borderColor:'#4244e8', backgroundColor:'rgba(66,68,232,.08)', borderWidth:2, tension:.4, pointRadius:0, fill:true},
+        {label:'Emails',data:emails,borderColor:'#10b981',backgroundColor:'rgba(16,185,129,.06)',borderWidth:2,tension:.4,pointRadius:0,fill:true},
+        {label:'Tasks', data:tasks, borderColor:'#f59e0b', backgroundColor:'rgba(245,158,11,.06)', borderWidth:2, tension:.4, pointRadius:0, fill:true},
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{labels:{font:{family:'DM Sans',size:11},usePointStyle:true,pointStyleWidth:8,boxHeight:6}}},
+      scales:{
+        x:{grid:{display:false},ticks:{font:{family:'DM Sans',size:11},color:'rgba(30,32,48,.35)',maxTicksLimit:7}},
+        y:{grid:{color:'rgba(30,32,48,.04)'},ticks:{font:{family:'DM Sans',size:11},color:'rgba(30,32,48,.35)'},border:{display:false}},
+      }
+    }
+  });
+}
+
+// ── Status bars ────────────────────────────────────────────
+function renderStatusBars() {
+  const el = document.getElementById('status-bars');
+  el.innerHTML = STATUS_DATA.map(s => `
+    <div class="status-item">
+      <div class="status-row">
+        <span class="status-name">${s.name}</span>
+        <span class="status-count">${s.count}</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:0%" data-w="${s.pct}%"></div></div>
+    </div>`).join('');
+  setTimeout(() => {
+    el.querySelectorAll('.bar-fill').forEach(b => { b.style.width = b.dataset.w; });
+  }, 200);
+}
+
+// ── Leads table ────────────────────────────────────────────
+function renderLeads(data) {
+  const tbody = document.getElementById('leads-tbody');
+  tbody.innerHTML = data.map(l => `
+    <tr>
+      <td><span class="lead-name">${l.name}</span></td>
+      <td><span class="badge ${STATUS_CLASSES[l.status]||'b-open'}">${l.status}</span></td>
+      <td class="muted">${l.email}</td>
+      <td class="muted">${l.assigned}</td>
+      <td class="tiny">${l.updated}</td>
+      <td><a class="ext-link" href="#" onclick="event.preventDefault()">
+        <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 2H3a1 1 0 00-1 1v10a1 1 0 001 1h10a1 1 0 001-1V9"/><path d="M11 1h4v4"/><path d="M8 8L15 1"/></svg>
+        Open
+      </a></td>
+    </tr>`).join('');
+}
+
+function filterLeads(q) {
+  const filtered = q ? LEADS.filter(l =>
+    l.name.toLowerCase().includes(q.toLowerCase()) ||
+    l.email.toLowerCase().includes(q.toLowerCase())
+  ) : LEADS;
+  renderLeads(filtered);
+}
+
+// ── Activities feed ────────────────────────────────────────
+function renderActivities(data) {
+  const feed = document.getElementById('activities-feed');
+  feed.innerHTML = data.map(a => {
+    const m = TYPE_META[a.type] || TYPE_META.note;
+    return `
+    <div class="feed-item">
+      <div class="feed-icon" style="background:${m.bg}">${m.icon}</div>
+      <div class="feed-body">
+        <div class="feed-title">${a.title}</div>
+        <div class="feed-meta">${a.meta} · ${a.ago}</div>
+      </div>
+      <span class="badge ${m.cls} feed-badge">${m.label}</span>
+    </div>`;
+  }).join('');
+}
+
+function filterActivities(type, el) {
+  document.querySelectorAll('#activity-tabs .tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  const filtered = type === 'all' ? ACTIVITIES : ACTIVITIES.filter(a => a.type === type);
+  renderActivities(filtered);
+}
+</script>
+</body>
+</html>
